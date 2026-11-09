@@ -78,6 +78,15 @@ let rest = null // ctx.rest (this plugin's backend namespace), set in register()
 export const DEFAULT_VIEW = Object.freeze({ order: 'manual', unreadOnly: false, pinnedOnly: false, status: 'all', profile: 'all' })
 const VIEW_CHOICES = { order: ['manual', 'recent'], status: ['all', 'unread', 'working'], profile: ['all', 'current'] }
 
+// Machine-run sessions (Kanban dispatcher workers, Paperclip/tool runs, secondary
+// worker profiles) are not Constantin's conversations: never list them.
+export const WORKER_SOURCES = new Set(['tool', 'kanban', 'subagent'])
+export function isWorkerRow(s) {
+  if (!s) return false
+  if (WORKER_SOURCES.has(String(s.source || '').toLowerCase())) return true
+  return /^paperclip/.test(String(s.profile || ''))
+}
+
 export function normalizeView(v) {
   const src = v && typeof v === 'object' ? v : {}
   const pick = k => (VIEW_CHOICES[k].includes(src[k]) ? src[k] : DEFAULT_VIEW[k])
@@ -1081,6 +1090,7 @@ function usePinnedRows(scope) {
         const seen = new Set()
         const rows = (res?.sessions || []).filter(s => {
           if (s.archived || seen.has(s.id)) return false
+          if (isWorkerRow(s)) return false
           seen.add(s.id)
           return true
         })
