@@ -78,12 +78,16 @@ let rest = null // ctx.rest (this plugin's backend namespace), set in register()
 export const DEFAULT_VIEW = Object.freeze({ order: 'manual', unreadOnly: false, pinnedOnly: false, status: 'all', profile: 'all' })
 const VIEW_CHOICES = { order: ['manual', 'recent'], status: ['all', 'unread', 'working'], profile: ['all', 'current'] }
 
-// Machine-run sessions (Kanban dispatcher workers, Paperclip/tool runs, secondary
-// worker profiles) are not Constantin's conversations: never list them.
-export const WORKER_SOURCES = new Set(['tool', 'kanban', 'subagent'])
+// Only the user's own conversations are listed: chats opened in the desktop app,
+// chats opened for him by `ouvrir-discussion` (oneshot) and imported Claude Code
+// chats. Everything else (OpenBot agents over ACP, CLI/local runs, crons, Kanban,
+// tool and subagent runs, Paperclip profiles) is machine work and never listed.
+export const USER_SOURCES = new Set(['desktop', 'oneshot', 'claude-code'])
+export const WORKER_SOURCES = new Set(['tool', 'kanban', 'subagent', 'acp', 'local', 'cron', 'cli'])
 export function isWorkerRow(s) {
   if (!s) return false
-  if (WORKER_SOURCES.has(String(s.source || '').toLowerCase())) return true
+  const src = String(s.source || '').toLowerCase()
+  if (src && !USER_SOURCES.has(src)) return true
   return /^paperclip/.test(String(s.profile || ''))
 }
 
